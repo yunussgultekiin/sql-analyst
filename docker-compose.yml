@@ -1,0 +1,99 @@
+name: sql-analyst
+
+services:
+  app-db:
+    image: pgvector/pgvector:0.8.7-pg16-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${APP_DB_SUPERUSER}
+      POSTGRES_PASSWORD: ${APP_DB_SUPERUSER_PASSWORD}
+      POSTGRES_DB: postgres
+      APP_DB_NAME: ${APP_DB_NAME}
+      APP_DB_ADMIN_USER: ${APP_DB_ADMIN_USER}
+      APP_DB_ADMIN_PASSWORD: ${APP_DB_ADMIN_PASSWORD}
+      APP_DB_BACKEND_USER: ${APP_DB_BACKEND_USER}
+      APP_DB_BACKEND_PASSWORD: ${APP_DB_BACKEND_PASSWORD}
+      APP_DB_AGENT_USER: ${APP_DB_AGENT_USER}
+      APP_DB_AGENT_PASSWORD: ${APP_DB_AGENT_PASSWORD}
+    volumes:
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+      - app-db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${APP_DB_PORT}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=$${POSTGRES_USER} --dbname=$${APP_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - internal
+
+  backend:
+    profiles: ["app"]
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      APP_DB_HOST: ${APP_DB_INTERNAL_HOST}
+      APP_DB_PORT: ${APP_DB_INTERNAL_PORT}
+      APP_DB_NAME: ${APP_DB_NAME}
+      APP_DB_USER: ${APP_DB_BACKEND_USER}
+      APP_DB_PASSWORD: ${APP_DB_BACKEND_PASSWORD}
+      APP_DB_AGENT_USER: ${APP_DB_AGENT_USER}
+      APP_DB_AGENT_PASSWORD: ${APP_DB_AGENT_PASSWORD}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      MAX_ROWS: ${MAX_ROWS}
+      TARGET_CONNECT_TIMEOUT_SECONDS: ${TARGET_CONNECT_TIMEOUT_SECONDS}
+      QUERY_TIMEOUT_SECONDS: ${QUERY_TIMEOUT_SECONDS}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+    volumes:
+      - embedding-cache:/cache
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      app-db:
+        condition: service_healthy
+    networks:
+      - internal
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - internal
+
+networks:
+  internal:
+
+volumes:
+  app-db-data:
+  embedding-cache:
