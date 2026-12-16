@@ -1,0 +1,13 @@
+.label {
+  position: absolute;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-small);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.dimmed {
+  opacity: var(--dimmed-edge-opacity);
+}

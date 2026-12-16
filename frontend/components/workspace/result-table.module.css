@@ -1,0 +1,12 @@
+.scroll {
+  max-height: 560px;
+}
+
+.table td {
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--muted);
+  font-style: italic;
+}

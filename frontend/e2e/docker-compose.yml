@@ -1,0 +1,124 @@
+name: sql-analyst-e2e
+
+services:
+  app-db:
+    image: pgvector/pgvector:0.8.7-pg16-trixie
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: e2e-superuser
+      POSTGRES_DB: postgres
+      APP_DB_NAME: sql_analyst
+      APP_DB_ADMIN_USER: app_admin
+      APP_DB_ADMIN_PASSWORD: e2e-admin
+      APP_DB_BACKEND_USER: app_backend
+      APP_DB_BACKEND_PASSWORD: e2e-backend
+      APP_DB_AGENT_USER: app_agent
+      APP_DB_AGENT_PASSWORD: e2e-agent
+    volumes:
+      - ../../backend/db/init:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck: &database-healthcheck
+      test: ["CMD-SHELL", "pg_isready --host=127.0.0.1 --username=postgres"]
+      interval: 1s
+      timeout: 5s
+      retries: 120
+
+  retail-db:
+    image: postgres:16.16-trixie
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: e2e-superuser
+      POSTGRES_DB: retail
+      RETAIL_DB_ADMIN_PASSWORD: e2e-admin
+      RETAIL_DB_ANALYST_PASSWORD: e2e-analyst
+      RETAIL_DB_NL2SQL_AGENT_PASSWORD: e2e-agent
+    volumes:
+      - ../../retail-db/init/00_roles.sh:/docker-entrypoint-initdb.d/00_roles.sh:ro
+      - ../../retail-db/seed/retail.sql.gz:/docker-entrypoint-initdb.d/10_retail.sql.gz:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck: *database-healthcheck
+
+  fake-llm:
+    image: node:24.22.3-trixie-slim
+    command: ["node", "/fake-llm.mjs"]
+    init: true
+    volumes:
+      - ./fake-llm.mjs:/fake-llm.mjs:ro
+
+  backend:
+    build:
+      context: ../../backend
+      target: runtime
+    command:
+      - sh
+      - -c
+      - |
+        python -c "import sqlite3; sqlite3.connect('/tmp/shop.db').execute('CREATE TABLE product (product_id INTEGER PRIMARY KEY, name TEXT)')"
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      APP_DB_HOST: app-db
+      APP_DB_PORT: 5432
+      APP_DB_NAME: sql_analyst
+      APP_DB_USER: app_backend
+      APP_DB_PASSWORD: e2e-backend
+      APP_DB_AGENT_USER: app_agent
+      APP_DB_AGENT_PASSWORD: e2e-agent
+      APP_ENCRYPTION_KEY: ZTJlLW9ubHkta2V5LWUyZS1vbmx5LWtleS1lMmUtb24=
+      MAX_ROWS: 10000
+      TARGET_CONNECT_TIMEOUT_SECONDS: 5
+      QUERY_TIMEOUT_SECONDS: 30
+      OPENAI_BASE_URL: http://fake-llm:8200/v1
+      OPENAI_API_KEY: e2e-key
+      OPENAI_MODEL: fake-model
+      EMBEDDING_MODEL: intfloat/multilingual-e5-large
+      HF_HUB_OFFLINE: 1
+    volumes:
+      - embedding-cache:/cache:ro
+    extra_hosts:
+      - "host.docker.internal:127.0.0.1"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      app-db:
+        condition: service_healthy
+      retail-db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      target: runtime
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+    ports:
+      - "127.0.0.1:3100:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 1s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  embedding-cache:
+    name: sql-analyst_embedding-cache
+    external: true

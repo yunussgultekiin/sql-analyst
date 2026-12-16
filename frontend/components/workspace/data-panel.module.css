@@ -1,0 +1,60 @@
+.panel {
+  flex: none;
+  width: var(--panel-width);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.columns {
+  margin: 0;
+  padding: 0 0 0 var(--space-6);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toggle,
+.name {
+  min-height: 28px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle {
+  width: 24px;
+  color: var(--muted);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toggle:hover,
+.name:hover {
+  background: var(--accent-soft);
+}
+
+.type {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .panel {
+    width: 100%;
+    max-height: 200px;
+  }
+}

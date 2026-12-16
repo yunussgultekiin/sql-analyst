@@ -1,0 +1,83 @@
+.table tr > td {
+  vertical-align: top;
+}
+
+.titleCell {
+  width: 100%;
+  max-width: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.detail,
+.save {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.checks {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+@media (max-width: 720px) {
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody,
+  .table tr > td {
+    display: block;
+  }
+
+  .table tbody > tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+
+  .table tr > td {
+    padding: 0;
+    border-top: 0;
+  }
+
+  .table tr > td:first-child,
+  .table tr > td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

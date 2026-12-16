@@ -1,0 +1,64 @@
+.node {
+  background: var(--surface);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: var(--text-small);
+  transition: opacity 120ms;
+}
+
+.title {
+  padding: 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  background: var(--ground);
+  font-weight: 600;
+}
+
+.column {
+  padding: 0 var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name,
+.type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.type {
+  max-width: 45%;
+  color: var(--muted);
+}
+
+.handle {
+  opacity: 0;
+}
+
+.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.selected .title,
+.match .title {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.related,
+.match {
+  border-color: var(--accent);
+}
+
+.dimmed {
+  opacity: var(--dimmed-opacity);
+}

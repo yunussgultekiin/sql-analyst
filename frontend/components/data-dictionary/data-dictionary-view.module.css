@@ -1,0 +1,69 @@
+.browser {
+  display: grid;
+  grid-template-columns: var(--panel-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.tables {
+  position: sticky;
+  top: var(--space-6);
+  max-height: calc(100dvh - var(--page-chrome-height));
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tableName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  min-width: 0;
+}
+
+.detailsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.detailsTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.table td {
+  vertical-align: top;
+}
+
+.column {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.type {
+  color: var(--muted);
+}
+
+.match td {
+  background: var(--accent-soft);
+}
+
+@media (max-width: 1000px) {
+  .browser {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tables {
+    position: static;
+    max-height: 260px;
+  }
+}

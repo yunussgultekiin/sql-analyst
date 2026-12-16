@@ -1,0 +1,20 @@
+.form {
+  flex: 1;
+  max-width: var(--content-narrow);
+}
+
+.server {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: var(--space-3);
+}
+
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.test {
+  margin-left: auto;
+}
