@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import type { QueryRun } from "@/lib/api";
 import { describeError, type ErrorText } from "@/lib/errors";
-import { SOURCE_LABELS, chartDataUri, formatNumber } from "@/lib/format";
+import { SOURCE_LABELS, chartDataUri, formatDuration, formatNumber } from "@/lib/format";
 import { RUN_LABEL, stepLabel, turnSummary, turnTitle, type Turn } from "./session";
 import { ResultTable } from "./result-table";
 import { Chevron, ErrorCard, RetryButton } from "@/components/ui/ui";
@@ -15,6 +15,7 @@ import ui from "@/components/ui/ui.module.css";
 const SECOND_MS = 1000;
 const SECONDS_PER_MINUTE = 60;
 const FIRST_STEP = "retrieve";
+const RUN_STEP = "run";
 
 export function TurnView({ turn, isLatest }: { turn: Turn; isLatest: boolean }) {
   const [toggled, setToggled] = useState<boolean | null>(null);
@@ -98,6 +99,10 @@ function Progress({ turn }: { turn: Turn }) {
   const [now, setNow] = useState(turn.startedAt);
   const steps = turn.stream.steps;
   const current = turn.sql ? RUN_LABEL : stepLabel(steps.at(-1)?.step ?? FIRST_STEP);
+  const rows = [
+    ...steps.map(({ step, running, durationMs }) => ({ key: step, label: stepLabel(step), running, durationMs })),
+    ...(turn.sql ? [{ key: RUN_STEP, label: RUN_LABEL, running: true, durationMs: null }] : [])
+  ];
   const seconds = Math.max(0, Math.floor((now - turn.startedAt) / SECOND_MS));
   const time = `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${String(seconds % SECONDS_PER_MINUTE).padStart(2, "0")}`;
 
@@ -115,13 +120,16 @@ function Progress({ turn }: { turn: Turn }) {
         <span className={styles.time} role="timer">{time}</span>
         <button className={`${ui.ghost} ${styles.stop}`} onClick={stop}>Cancel</button>
       </div>
-      {steps.some((step) => !step.running) && (
-        <span className={ui.hint}>
-          {steps
-            .filter((step) => !step.running)
-            .map((step) => `✓ ${stepLabel(step.step)}`)
-            .join("  ")}
-        </span>
+      {rows.length > 0 && (
+        <ol className={styles.steps} aria-label="Steps">
+          {rows.map(({ key, label, running, durationMs }) => (
+            <li key={key} className={running ? styles.stepRunning : styles.step}>
+              <span className={running ? styles.spinner : styles.check} aria-hidden="true">{running ? "" : "✓"}</span>
+              <span>{label}</span>
+              {durationMs !== null && <span className={styles.time}>{formatDuration(durationMs)}</span>}
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );

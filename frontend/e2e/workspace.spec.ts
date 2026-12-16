@@ -120,6 +120,7 @@ test("ignores the answer that comes after cancel", async ({ page }) => {
   await ask(page, "Count stores slowly");
   await expect(page.getByRole("status").getByText("Writing SQL")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("timer")).toHaveText(/0:0[1-9]/);
+  await expect(page.getByRole("list", { name: "Steps" }).getByRole("listitem")).toHaveText([/^✓Finding tables\d/, "Writing SQL"]);
   await button(page, "Cancel").click();
   await expect(turn(page, "slowly")).toContainText("Stopped");
   await page.waitForTimeout(SLOW_ANSWER_MS);
