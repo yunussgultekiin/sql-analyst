@@ -1,0 +1,76 @@
+name: sql-analyst-data
+
+x-postgres-environment: &postgres-environment
+  POSTGRES_USER: ${RETAIL_DB_SUPERUSER}
+  POSTGRES_PASSWORD: ${RETAIL_DB_SUPERUSER_PASSWORD}
+  POSTGRES_DB: ${RETAIL_DB_NAME}
+  RETAIL_DB_ADMIN_PASSWORD: ${RETAIL_DB_ADMIN_PASSWORD}
+  RETAIL_DB_ANALYST_PASSWORD: ${RETAIL_DB_ANALYST_PASSWORD}
+  RETAIL_DB_NL2SQL_AGENT_PASSWORD: ${RETAIL_DB_NL2SQL_AGENT_PASSWORD}
+
+x-postgres-healthcheck: &postgres-healthcheck
+  test: ["CMD-SHELL", "test -f \"$$PGDATA/init_complete\" && pg_isready --host=127.0.0.1 --username=$${POSTGRES_USER} --dbname=$${POSTGRES_DB}"]
+  interval: 5s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+  start_interval: 1s
+
+x-init-complete-marker: &init-complete-marker
+  source: init-complete-marker
+  target: /docker-entrypoint-initdb.d/99_mark_ready.sh
+
+services:
+  retail-db:
+    image: postgres:16.16-trixie
+    restart: unless-stopped
+    environment: *postgres-environment
+    volumes:
+      - ./init/00_roles.sh:/docker-entrypoint-initdb.d/00_roles.sh:ro
+      - ./seed/retail.sql.gz:/docker-entrypoint-initdb.d/10_retail.sql.gz:ro
+      - retail-db-data:/var/lib/postgresql/data
+    configs:
+      - *init-complete-marker
+    ports:
+      - "127.0.0.1:${RETAIL_DB_PORT}:5432"
+    healthcheck: *postgres-healthcheck
+
+  build-db:
+    profiles: ["generate"]
+    image: postgres:16.16-trixie
+    environment: *postgres-environment
+    volumes:
+      - ./init/00_roles.sh:/docker-entrypoint-initdb.d/00_roles.sh:ro
+    configs:
+      - *init-complete-marker
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck: *postgres-healthcheck
+
+  generator:
+    profiles: ["generate"]
+    build:
+      context: ./generator
+    user: "${HOST_UID:-10001}:${HOST_GID:-10001}"
+    environment:
+      BUILD_DB_HOST: build-db
+      BUILD_DB_PORT: 5432
+      BUILD_DB_NAME: ${RETAIL_DB_NAME}
+      BUILD_DB_USER: db_admin
+      BUILD_DB_PASSWORD: ${RETAIL_DB_ADMIN_PASSWORD}
+      SEED_PATH: /output/seed/retail.sql.gz
+      ER_DIRECTORY: /output/er
+    volumes:
+      - ./seed:/output/seed
+      - ./er:/output/er
+    depends_on:
+      build-db:
+        condition: service_healthy
+
+configs:
+  init-complete-marker:
+    content: |
+      touch "$$PGDATA/init_complete"
+
+volumes:
+  retail-db-data:
