@@ -1,0 +1,58 @@
+name: sql-analyst-engines
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: Smoke_Root_Pass1
+      MYSQL_DATABASE: smoke
+    volumes:
+      - ./mysql_seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    ports:
+      - "127.0.0.1:13306:3306"
+    healthcheck:
+      test: ["CMD", "mysql", "--protocol=tcp", "--host=127.0.0.1", "--user=smoke_reader", "--password=Smoke_Reader_Pass1", "--execute=SELECT 1 FROM smoke.customer_tag LIMIT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: Smoke_Root_Pass1
+      MARIADB_DATABASE: smoke
+    volumes:
+      - ./mysql_seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    ports:
+      - "127.0.0.1:13307:3306"
+    healthcheck:
+      test: ["CMD", "mariadb", "--protocol=tcp", "--host=127.0.0.1", "--user=smoke_reader", "--password=Smoke_Reader_Pass1", "--execute=SELECT 1 FROM smoke.customer_tag LIMIT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: Smoke_Sa_Pass1
+    ports:
+      - "127.0.0.1:11433:1433"
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "127.0.0.1", "-U", "sa", "-P", "Smoke_Sa_Pass1", "-b", "-Q", "SELECT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 15s
+
+  sqlserver-seed:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./sqlserver_seed.sql:/seed/sqlserver_seed.sql:ro
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "sqlserver", "-U", "sa", "-P", "Smoke_Sa_Pass1", "-b", "-i", "/seed/sqlserver_seed.sql"]
+    restart: "no"
